@@ -133,6 +133,11 @@
       width: 100%;
       height: 100%;
     }
+
+    #game canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
     
     /* BOTÃO VOLTAR / TROCAR DE JOGO */
     #back-btn {
@@ -285,7 +290,7 @@ onchange="handleSingleFile(this.files)">
 
     return systems[ext] || fallbackSystem;
 }
-
+/*
     // Inicializa o EmulatorJS
     function launchGame(romUrl, system) {
         document.getElementById('menu').style.display = 'none';
@@ -307,7 +312,39 @@ onchange="handleSingleFile(this.files)">
         loader.id = 'ejs-loader-script';
         loader.src = window.EJS_pathtodata + 'loader.js';
         document.body.appendChild(loader);
-    }
+    }*/
+   // Inicializa o EmulatorJS
+      function launchGame(romUrl, system) {
+          document.getElementById('menu').style.display = 'none';
+          document.getElementById('game-container').style.display = 'block';
+          document.getElementById('back-btn').style.display = 'block';
+
+          window.EJS_gameID = 1;
+          window.EJS_player = '#game';
+          window.EJS_core = system;
+          window.EJS_gameUrl = romUrl;
+          window.EJS_pathtodata = 'data/';
+          window.EJS_startOnLoaded = true;
+
+          // Como o coi-serviceworker está ativo, pode usar threads no PSP!
+          window.EJS_threads = (system === 'psp' || system === 'ppsspp');
+
+          // --- OTIMIZAÇÃO GRÁFICA / DESEMPENHO (PSP) ---
+          if (system === 'psp' || system === 'ppsspp') {
+              window.EJS_coreOptions = {
+                  'ppsspp_internal_resolution': '1', // Resolução nativa 1x (480x272)
+                  'ppsspp_auto_frameskip': 'enabled', // Pulo automático de quadros se cair o FPS
+                  'ppsspp_frameskip': '1'             // Limite máximo de 1 quadro pulado
+              };
+          } else {
+              window.EJS_coreOptions = {};
+          }
+
+          const loader = document.createElement('script');
+          loader.id = 'ejs-loader-script';
+          loader.src = window.EJS_pathtodata + 'loader.js';
+          document.body.appendChild(loader);
+      }
 
     // A. Manipula Arquivo Único Local
     function handleSingleFile(files) {
