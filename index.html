@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Retro Arcade - Emulador NES & SNES</title>
+  <title>Retro Arcade - Emulador</title>
   <style>
     * {
       box-sizing: border-box;
@@ -172,7 +172,7 @@
   <!-- Menu de Configuração -->
   <div id="menu">
     <h1>Retro Arcade</h1>
-    <p class="subtitle">Emulador NES (8-bit) & SNES (16-bit)</p>
+    <p class="subtitle">Emulador Consoles Retro</p>
 
     <!-- Escolha do Console -->
     <div class="form-group">
@@ -180,6 +180,17 @@
       <select id="system-select" class="nav-item">
         <option value="nes">Nintendo (NES 8-bit)</option>
         <option value="snes">Super Nintendo (SNES 16-bit)</option>
+        <option value="gb">Game Boy / Game Boy Color</option>
+        <option value="gba">Game Boy Advance</option>
+        <option value="n64">Nintendo 64</option>
+        <option value="nds">Nintendo DS</option>
+        <option value="segaMD">Mega Drive</option>
+        <option value="segaMS">Master System</option>
+        <option value="segaGG">Game Gear</option>
+        <option value="psx">PlayStation 1</option>
+        <option value="psp">PlayStation Portable (PSP)</option>
+        <option value="atari2600">Atari 2600</option>
+        <option value="atari7800">Atari 7800</option>
       </select>
     </div>
 
@@ -195,14 +206,17 @@
     </div>
 
     <!-- Inputs Escondidos -->
-    <input type="file" id="file-input" accept=".nes,.smc,.sfc,.zip" style="display:none;" onchange="handleSingleFile(this.files)">
+    <input type="file" id="file-input"
+accept=".nes,.fds,.smc,.sfc,.gb,.gbc,.gba,.nds,.n64,.z64,.v64,.md,.gen,.smd,.sms,.gg,.bin,.cue,.iso,.cso,.pbp,.a26,.a78,.zip"
+style="display:none;"
+onchange="handleSingleFile(this.files)">
     <input type="file" id="folder-input" webkitdirectory directory multiple style="display:none;" onchange="handleFolderSelect(this.files)">
 
     <!-- 2. Carregamento por Rede / URL -->
     <div class="section-title">🌐 Modo Rede / Servidor (Smart TV / Cloud)</div>
     <div class="form-group">
       <label for="url-input">URL da ROM ou Pasta do Servidor:</label>
-      <input type="text" id="url-input" class="nav-item" placeholder="Ex: https://.../jogo.nes">
+      <input type="text" id="url-input" class="nav-item" placeholder="Ex:https://.../jogo.nes">
     </div>
 
     <button class="nav-item btn-danger" onclick="handleUrlLoad()">
@@ -230,29 +244,68 @@
     let scannedRoms = [];
 
     // Auto-detecta o console de acordo com a extensão
-    function detectSystem(filename, fallbackSystem) {
-      const ext = filename.split('.').pop().toLowerCase();
-      if (ext === 'nes') return 'nes';
-      if (ext === 'smc' || ext === 'sfc') return 'snes';
-      return fallbackSystem;
-    }
+   function detectSystem(filename, fallbackSystem) {
+    const ext = filename.split('.').pop().toLowerCase();
+
+    const systems = {
+        // Nintendo
+        nes: 'nes',
+        fds: 'nes',
+
+        smc: 'snes',
+        sfc: 'snes',
+
+        gb: 'gb',
+        gbc: 'gb',
+        gba: 'gba',
+        nds: 'nds',
+
+        n64: 'n64',
+        z64: 'n64',
+        v64: 'n64',
+
+        // Sega
+        md: 'segaMD',
+        gen: 'segaMD',
+        smd: 'segaMD',
+        sms: 'segaMS',
+        gg: 'segaGG',
+
+        // Sony
+        cue: 'psx',
+        bin: 'psx',
+
+        cso: 'psp',
+
+        // Atari
+        a26: 'atari2600',
+        a78: 'atari7800'
+    };
+
+    return systems[ext] || fallbackSystem;
+}
 
     // Inicializa o EmulatorJS
     function launchGame(romUrl, system) {
-      document.getElementById('menu').style.display = 'none';
-      document.getElementById('game-container').style.display = 'block';
-      document.getElementById('back-btn').style.display = 'block';
+        document.getElementById('menu').style.display = 'none';
+        document.getElementById('game-container').style.display = 'block';
+        document.getElementById('back-btn').style.display = 'block';
 
-      window.EJS_player = '#game';
-      window.EJS_core = system;
-      window.EJS_gameUrl = romUrl;
-      window.EJS_pathtodata = 'data/'; // Pasta offline local do EmulatorJS
-      window.EJS_startOnLoaded = true;
+        window.EJS_gameID = 1;
+        window.EJS_player = '#game';
+        window.EJS_core = system;
+        window.EJS_gameUrl = romUrl;
+        window.EJS_pathtodata = 'data/';
+        window.EJS_startOnLoaded = true;
 
-      const loader = document.createElement('script');
-      loader.id = 'ejs-loader-script';
-      loader.src = window.EJS_pathtodata + 'loader.js';
-      document.body.appendChild(loader);
+        // PSP necessita de processamento com threads
+        window.EJS_threads = (system === 'psp');
+
+
+        const loader = document.createElement('script');
+        loader.id = 'ejs-loader-script';
+        loader.src = window.EJS_pathtodata + 'loader.js';
+        document.body.appendChild(loader);
     }
 
     // A. Manipula Arquivo Único Local
@@ -269,7 +322,19 @@
     function handleFolderSelect(files) {
       if (!files || files.length === 0) return;
       scannedRoms = [];
-      const validExts = ['.nes', '.smc', '.sfc', '.zip'];
+      const validExts = [
+          '.nes', '.fds',
+          '.smc', '.sfc',
+          '.gb', '.gbc',
+          '.gba', '.nds',
+          '.n64', '.z64', '.v64',
+          '.md', '.gen', '.smd',
+          '.sms', '.gg',
+          '.bin', '.cue',
+          '.iso', '.cso', '.pbp',
+          '.a26', '.a78',
+          '.zip'
+      ];
 
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
@@ -296,7 +361,19 @@
 
       const defaultSys = document.getElementById('system-select').value;
       const cleanUrl = urlInput.split('?')[0].toLowerCase();
-      const isDirectFile = ['.nes', '.smc', '.sfc', '.zip'].some(ext => cleanUrl.endsWith(ext));
+      const isDirectFile = [
+          '.nes', '.fds',
+          '.smc', '.sfc',
+          '.gb', '.gbc',
+          '.gba', '.nds',
+          '.n64', '.z64', '.v64',
+          '.md', '.gen', '.smd',
+          '.sms', '.gg',
+          '.bin', '.cue',
+          '.iso', '.cso', '.pbp',
+          '.a26', '.a78',
+          '.zip'
+      ].some(ext => cleanUrl.endsWith(ext));
 
       if (isDirectFile) {
         // É um link direto para uma ROM única
@@ -315,7 +392,19 @@
           const links = Array.from(doc.querySelectorAll('a'));
 
           scannedRoms = [];
-          const validExts = ['.nes', '.smc', '.sfc', '.zip'];
+          const validExts = [
+          '.nes', '.fds',
+          '.smc', '.sfc',
+          '.gb', '.gbc',
+          '.gba', '.nds',
+          '.n64', '.z64', '.v64',
+          '.md', '.gen', '.smd',
+          '.sms', '.gg',
+          '.bin', '.cue',
+          '.iso', '.cso', '.pbp',
+          '.a26', '.a78',
+          '.zip'
+      ];
 
           links.forEach(a => {
             const href = a.getAttribute('href');
@@ -334,7 +423,7 @@
           });
 
           if (scannedRoms.length === 0) {
-            alert('Nenhum jogo (.nes, .smc, .sfc, .zip) foi encontrado no endereço informado.');
+            alert('Nenhum jogo foi encontrado no endereço informado.');
           } else {
             populateScannedList(scannedRoms);
             showStatus(`${scannedRoms.length} jogo(s) encontrado(s) no servidor!`);
